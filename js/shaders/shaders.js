@@ -774,3 +774,230 @@ void main() {
   gl_FragColor = vec4(col, alpha);
 }
 `;
+
+// 12. SÓNG HẤP DẪN KHÔNG-THỜI GIAN 3D (GW150914 LIGO — QUADRUPOLE SPIRAL RIPPLES)
+export const gravitationalWaveVertexShader = /* glsl */ `
+uniform float uTime;
+uniform float uMaxRadius;
+
+varying vec2 vPos;
+varying float vWave;
+varying float vRNorm;
+
+void main() {
+  vec3 pos = position;
+  float r = length(pos.xy);
+  float rNorm = clamp(r / uMaxRadius, 0.0, 1.0);
+  float theta = atan(pos.y, pos.x);
+
+  // Sóng tứ cực (quadrupole 2 cánh xoắn ốc) lan tỏa ra ngoài từ cặp hố đen hợp nhất
+  float wave = sin(2.0 * theta - rNorm * 24.0 + uTime * 5.8);
+  float amp = (1.0 - rNorm) * smoothstep(0.06, 0.22, rNorm) * 14.0;
+  pos.z += wave * amp;
+
+  vPos = pos.xy;
+  vWave = wave;
+  vRNorm = rNorm;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+}
+`;
+
+export const gravitationalWaveFragmentShader = /* glsl */ `
+uniform float uTime;
+uniform float uMaxRadius;
+
+varying vec2 vPos;
+varying float vWave;
+varying float vRNorm;
+
+void main() {
+  if (vRNorm > 1.0 || vRNorm < 0.05) discard;
+
+  // Lưới tọa độ không-thời gian tinh tế bị uốn cong theo sóng hấp dẫn
+  float gridX = abs(fract(vPos.x * 0.032) - 0.5);
+  float gridY = abs(fract(vPos.y * 0.032) - 0.5);
+  float grid = smoothstep(0.45, 0.5, max(gridX, gridY)) * 0.48;
+
+  float crest = pow(max(vWave, 0.0), 1.8);
+  float trough = pow(max(-vWave, 0.0), 1.8);
+
+  vec3 colCrest = vec3(0.45, 0.78, 1.0);
+  vec3 colTrough = vec3(0.62, 0.36, 1.0);
+  vec3 col = colCrest * (crest * 1.15 + grid * 0.65) + colTrough * (trough * 0.65);
+
+  float env = smoothstep(0.05, 0.16, vRNorm) * pow(1.0 - vRNorm, 1.15);
+  float alpha = clamp((crest * 0.62 + trough * 0.26 + grid * 0.55) * env, 0.0, 0.88);
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+// 13. TIẾNG VANG ÁNH SÁNG V838 MONOCEROTIS (HUBBLE EXPANDING LIGHT ECHO)
+export const lightEchoVertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const lightEchoFragmentShader = /* glsl */ `
+uniform float uTime;
+
+varying vec2 vUv;
+
+${SIMPLEX_NOISE_GLSL}
+
+void main() {
+  vec2 p = (vUv - vec2(0.5)) * 2.0;
+  float r = length(p);
+  if (r > 1.0 || r < 0.05) discard;
+
+  float ang = atan(p.y, p.x);
+  // Lớp bụi vũ trụ xoáy lốc hữu cơ sẵn có xung quanh V838 Mon
+  vec3 sp = vec3(p * 3.1, 1.4);
+  float warp = fbm(sp + vec3(cos(ang), sin(ang), 0.0) * 0.45);
+  float dust = fbm(vec3(p * 4.5 + warp * 1.2, 0.8)) * 0.5 + 0.5;
+  float shells = sin(r * 24.0 + warp * 5.0) * 0.5 + 0.5;
+
+  // Mặt sóng ánh sáng (Light Echo pulse) quét liên tục từ tâm ra ngoài thắp sáng từng lớp bụi!
+  float pulse1 = fract(uTime * 0.14);
+  float pulse2 = fract(uTime * 0.14 + 0.5);
+  float echoWave1 = exp(-pow((r - pulse1) * 6.5, 2.0));
+  float echoWave2 = exp(-pow((r - pulse2) * 6.5, 2.0)) * 0.72;
+  float ambientDust = 0.22;
+  float illumination = ambientDust + echoWave1 * 1.35 + echoWave2 * 0.95;
+
+  vec3 deepCrimson = vec3(0.55, 0.09, 0.06);
+  vec3 warmAmber = vec3(0.95, 0.46, 0.18);
+  vec3 ivoryDust = vec3(1.0, 0.88, 0.72);
+  vec3 coolRim = vec3(0.48, 0.65, 0.92);
+
+  vec3 col = mix(deepCrimson, warmAmber, smoothstep(0.22, 0.65, dust));
+  col = mix(col, ivoryDust, smoothstep(0.62, 0.92, dust * shells));
+  col = mix(col, coolRim, smoothstep(0.7, 0.98, r) * 0.35);
+
+  float env = smoothstep(0.05, 0.16, r) * (1.0 - smoothstep(0.75, 1.0, r));
+  float alpha = clamp(dust * (0.45 + 0.55 * shells) * illumination * env * 0.85, 0.0, 0.92);
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(col * illumination, alpha);
+}
+`;
+
+// 14. THÙY ĐỒNG HỒ CÁT ETA CARINAE (HOMUNCULUS BIPOLAR ERUPTION LOBES)
+export const homunculusLobeVertexShader = /* glsl */ `
+varying vec3 vNormal;
+varying vec3 vLocalPos;
+varying vec3 vViewDir;
+
+void main() {
+  vLocalPos = normalize(position);
+  vec4 worldPos = modelMatrix * vec4(position, 1.0);
+  vNormal = normalize(mat3(modelMatrix) * normal);
+  vViewDir = normalize(cameraPosition - worldPos.xyz);
+  gl_Position = projectionMatrix * viewMatrix * worldPos;
+}
+`;
+
+export const homunculusLobeFragmentShader = /* glsl */ `
+uniform float uTime;
+
+varying vec3 vNormal;
+varying vec3 vLocalPos;
+varying vec3 vViewDir;
+
+${SIMPLEX_NOISE_GLSL}
+
+void main() {
+  float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
+  float fresnel = pow(1.0 - ndv, 1.75);
+
+  // Cấu trúc bọt sần sùi (cauliflower filaments) đặc trưng của Tinh vân Homunculus
+  float clump = fbm(vLocalPos * 5.2 + vec3(0.0, -uTime * 0.18, 0.0)) * 0.5 + 0.5;
+  float fine = snoise(vLocalPos * 14.0 - vec3(0.0, uTime * 0.35, 0.0)) * 0.5 + 0.5;
+
+  vec3 cHot = vec3(1.0, 0.95, 0.80);
+  vec3 cGold = vec3(1.0, 0.58, 0.22);
+  vec3 cRust = vec3(0.68, 0.22, 0.09);
+
+  vec3 col = mix(cRust, cGold, smoothstep(0.2, 0.72, clump));
+  col = mix(col, cHot, smoothstep(0.65, 0.95, clump * fine + fresnel * 0.5));
+
+  float alpha = clamp((0.26 + 0.65 * fresnel) * (0.55 + 0.55 * clump), 0.0, 0.88);
+  gl_FragColor = vec4(col * (1.0 + fresnel * 0.65), alpha);
+}
+`;
+
+// 15. VÒNG GỢN SÓNG SYNCHROTRON TINH VÂN CON CUA (CRAB NEBULA M1 RIPPLING WISPS)
+export const crabWispsVertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const crabWispsFragmentShader = /* glsl */ `
+uniform float uTime;
+
+varying vec2 vUv;
+
+${SIMPLEX_NOISE_GLSL}
+
+void main() {
+  vec2 p = (vUv - vec2(0.5)) * 2.0;
+  // Nghiêng elip giống góc nhìn thực tế của xuyến Crab Pulsar trên ảnh Chandra/Hubble
+  vec2 pe = vec2(p.x, p.y * 1.55);
+  float r = length(pe);
+  if (r > 1.0 || r < 0.06) discard;
+
+  float n = snoise(vec3(p * 4.5, uTime * 0.4)) * 0.12;
+  // Các vòng gợn sóng đồng tâm lan tỏa liên tục với vận tốc 0,5 c từ lõi sao xung!
+  float wispWave = sin((r + n) * 26.0 - uTime * 4.2) * 0.5 + 0.5;
+  float wisps = pow(wispWave, 3.2);
+
+  float env = smoothstep(0.06, 0.16, r) * pow(1.0 - r, 1.35);
+  vec3 col = mix(vec3(0.28, 0.78, 1.0), vec3(0.88, 0.96, 1.0), wisps);
+
+  float alpha = clamp((wisps * 0.9 + 0.18) * env, 0.0, 0.9);
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(col * 1.25, alpha);
+}
+`;
+
+// 16. VÒNG CUNG THẤU KÍNH HẤP DẪN EINSTEIN (Q0957+561 & GAIA BH1)
+export const einsteinRingVertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const einsteinRingFragmentShader = /* glsl */ `
+uniform float uTime;
+uniform vec3 uColor;
+uniform float uIntensity;
+
+varying vec2 vUv;
+
+void main() {
+  vec2 p = (vUv - vec2(0.5)) * 2.0;
+  float r = length(p);
+  if (r > 1.0) discard;
+
+  float ang = atan(p.y, p.x);
+  float ring = exp(-pow((r - 0.68) * 14.0, 2.0));
+  // Hai cung sáng đối diện nhau tạo hiệu ứng ảnh kép + vòng cung Einstein lấp lánh
+  float arcs = 0.35 + 0.65 * pow(abs(cos(ang - 0.55)), 2.2);
+  float shimmer = 0.85 + 0.15 * sin(ang * 6.0 - uTime * 2.6);
+
+  vec3 col = mix(uColor, vec3(1.0), ring * 0.55);
+  float alpha = clamp(ring * arcs * shimmer * uIntensity, 0.0, 0.92);
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(col * 1.25, alpha);
+}
+`;

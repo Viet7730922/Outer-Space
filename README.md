@@ -2,15 +2,15 @@
 
 Dự án mô phỏng 3D tương tác toàn bộ **Hệ Mặt Trời** cùng **30 kỳ quan vũ trụ có thật trong các bài báo khoa học** (Nature, Science, ApJ, EHT, JWST, Hubble, Chandra), xây dựng bằng **Three.js** và **Custom GLSL Shaders**.
 
-## Các phân khu tương tác (52 thiên thể & chòm sao khoa học)
+## Các phân khu tương tác (76 thiên thể & chòm sao khoa học)
 
-- **☀️ Hệ Mặt Trời (12)**: Mặt Trời, 8 hành tinh (Sao Thủy → Sao Hải Vương), cùng 3 hành tinh lùn **Ceres** (Vành đai tiểu hành tinh), **Sao Diêm Vương**, **Eris**, vành đai tiểu hành tinh, vành đai Kuiper, Đám mây Oort và sao chổi đuôi kép.
-- **🪐 Ngoại Hành Tinh (6)**: **Kepler-186f**, **Hệ 7 hành tinh TRAPPIST-1 (1e)**, **55 Cancri e** (hành tinh dung nham), **HD 189733 b** (mưa thủy tinh xanh coban), **J1407b** (Siêu Sao Thổ với vành đai lớn gấp 200× Sao Thổ), **Proxima Centauri b** (thế giới nhãn cầu).
-- **⭐ Các Sao & Tinh Vân (7)**: **Betelgeuse** (siêu khổng lồ đỏ & mây bụi Đại tối mờ), **UY Scuti**, **Thiên Lang Đôi Sirius A & B** (sao lùn trắng), **Wolf-Rayet 140** (quỹ đạo Kepler lệch tâm cao, sóng xung kích va chạm gió sao & 17 vòng bụi cacbon giãn nở liên tục theo JWST MIRI 2022–2025), **R136a1**, **Hệ Sao Xung Đôi**, **Tinh vân Orion (M42)**.
-- **✨ Chòm Sao (10)**: **Lạp Hộ (Orion + M42 & Barnard’s Loop)**, **Đại Hùng (Bắc Đẩu)**, **Tiên Hậu (Cassiopeia + Cas A)**, **Thiên Hạt (Scorpius + Antares & Rho Ophiuchi)**, **Thiên Nga (Cygnus + Sadr & Bắc Mỹ)**, **Nam Thập Tự (Crux + Jewel Box & Coalsack)**, **Kim Ngưu (Taurus + Pleiades M45 & Crab M1)**, **Thiên Cầm (Lyra + Vega & Ring M57)**, **Song Tử (Gemini + Castor & Pollux)**, **Đại Khuyển (Canis Major + Sirius & Thor’s Helmet)** — dựng theo chiều sâu 3D Gaia DR3 kèm nhãn tên từng ngôi sao!
-- **🕳️ Hố Đen (5)**: **M87\* (Powehi — EHT 2019)** kèm tia Jet 5.000 ly, **Sagittarius A\*** (kèm các sao S-Star bay quỹ đạo elip), **Cygnus X-1** (hút khí từ HDE 226868), **OJ 287** (hệ hố đen đôi siêu khối lượng), **Gargantua** (thấu kính hấp dẫn Kerr).
-- **⚡ Chuẩn Tinh (4)**: **3C 273** (chuẩn tinh đầu tiên 1963), **TON 618**, **J0529-4351** (thiên thể sáng nhất từng phát hiện 2024), **PKS 0637-752** (tia X siêu trường có nút sóng xung kích).
-- **🌀 Thiên Hà (8)**: **Thiên Hà Tiên Nữ (M31)**, **Thiên Hà Xoáy Nước (M51 & NGC 5195)**, **Mũ Rộng Vành (M104)**, **Bánh Xe (Cartwheel — JWST)**, **Thiên Hà Râu (Antennae)**, **Vật Thể Hoag**, **Centaurus A (NGC 5128)**, **Cánh Quạt (M101)**.
+- **☀️ Hệ Mặt Trời (16)**: Mặt Trời, 8 hành tinh, cùng **Ceres**, **4 Vesta**, **Sao Diêm Vương**, **Haumea** (bầu dục quay siêu nhanh + vành băng), **Makemake**, **Eris** và **90377 Sedna** (quỹ đạo elip lệch tâm Kepler vươn tới Đám mây Oort).
+- **🪐 Ngoại Hành Tinh (10)**: **Kepler-186f**, **TRAPPIST-1 (1e)**, **55 Cancri e**, **HD 189733 b**, **J1407b**, **Proxima Centauri b**, **K2-18b** (Thế giới Hycean 2 tầng mây ngược chiều + cực quang), **WASP-12b** (hình quả trứng bị sao mẹ hút plasma), **KELT-9b** (4.600 K + đuôi hydro cực tím), **PSR B1257+12** (3 hành tinh quay quanh sao xung).
+- **⭐ Các Sao & Tinh Vân (11)**: **Betelgeuse**, **UY Scuti**, **Sirius A & B**, **Wolf-Rayet 140**, **R136a1**, **Hệ Sao Xung Đôi**, **Tinh vân Orion (M42)**, **Eta Carinae** (đồng hồ cát Homunculus), **Sao Từ SGR 1806-20** (từ trường 3D & vụ nổ tia Gamma), **V838 Monocerotis** (Tiếng vang ánh sáng Hubble), **Tinh vân Con Cua M1** (sóng synchrotron 0,5 c).
+- **✨ Chòm Sao (13)**: **Lạp Hộ (Orion)**, **Đại Hùng (Bắc Đẩu)**, **Tiên Hậu (Cassiopeia)**, **Thiên Hạt (Scorpius)**, **Thiên Nga (Cygnus)**, **Nam Thập Tự (Crux)**, **Kim Ngưu (Taurus)**, **Thiên Cầm (Lyra)**, **Song Tử (Gemini)**, **Đại Khuyển (Canis Major)**, **Nhân Mã (Ấm Trà & M8/M20)**, **Sư Tử (Leo & Leo Triplet)**, **Tiên Nữ (Andromeda & M31)**.
+- **🕳️ Hố Đen (8)**: **M87\***, **Sagittarius A\***, **Cygnus X-1**, **OJ 287**, **Gargantua**, **GW150914** (cặp hố đen hợp nhất phát lưới Sóng Hấp Dẫn 3D LIGO), **Gaia BH1** (hố đen ngủ yên gần Trái Đất nhất + vòng Einstein), **AT2019qiz** (xé toạc ngôi sao "mì Ý hấp dẫn" TDE).
+- **⚡ Chuẩn Tinh (7)**: **3C 273**, **TON 618**, **J0529-4351**, **PKS 0637-752**, **APM 08279+5255** (đại dương hơi nước 140 nghìn tỷ Trái Đất), **Q0957+561** (thấu kính hấp dẫn đôi & Vòng Einstein), **J0313-1806** (chuẩn tinh sơ khai nhất z=7,64).
+- **🌀 Thiên Hà (11)**: **Tiên Nữ (M31)**, **Xoáy Nước (M51)**, **Mũ Rộng Vành (M104)**, **Bánh Xe (Cartwheel)**, **Thiên Hà Râu (Antennae)**, **Vật Thể Hoag**, **Centaurus A**, **Cánh Quạt (M101)**, **Mắt Đen (M64 — 2 đĩa quay ngược chiều nhau)**, **Xì Gà (M82 — siêu gió đỏ bùng nổ sao)**, **Bộ Năm Stephan (JWST — 5 thiên hà va chạm & sóng xung kích)**.
 
 ## Cấu trúc thư mục
 

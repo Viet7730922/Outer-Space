@@ -30,7 +30,7 @@ import {
 } from '../textures/proceduralTextures.js';
 
 // Tạo hệ hạt sao đa phổ dùng chung shader lấp lánh
-function createStarPointCloud(positions, colors, sizes, phases, pixelRatio, animatedUniforms) {
+export function createStarPointCloud(positions, colors, sizes, phases, pixelRatio, animatedUniforms) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -55,7 +55,7 @@ function createStarPointCloud(positions, colors, sizes, phases, pixelRatio, anim
 
 // Tạo texture tia nhiễu xạ quang học (4 cánh cho sao sáng chòm sao, 6 cánh lục giác cho ảnh kính JWST)
 const spikeTexCache = new Map();
-function createDiffractionSpikeTexture(colorHex = '#ffffff', points = 4) {
+export function createDiffractionSpikeTexture(colorHex = '#ffffff', points = 4) {
   const key = `${colorHex}_${points}`;
   if (spikeTexCache.has(key)) return spikeTexCache.get(key);
 
@@ -110,7 +110,7 @@ function createDiffractionSpikeTexture(colorHex = '#ffffff', points = 4) {
 }
 
 // Tạo hitbox vô hình để raycaster chọn thiên thể dễ dàng
-function createHitbox(radius, targetId, clickables) {
+export function createHitbox(radius, targetId, clickables) {
   const hit = new THREE.Mesh(
     new THREE.SphereGeometry(radius, 12, 12),
     new THREE.MeshBasicMaterial({ visible: false })
@@ -193,7 +193,7 @@ export function createRelativisticJetPair({
 }
 
 // Tạo ngôi sao plasma đối lưu đa phổ
-function createPlasmaStar({
+export function createPlasmaStar({
   radius,
   colors = ['#fff5d6', '#ff8226', '#9e1c06', '#2a0400'],
   coronaColor = '#ff7b24',

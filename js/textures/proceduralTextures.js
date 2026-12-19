@@ -204,7 +204,8 @@ export function createEarthTextures() {
 // 2. HÀNH TINH HỆ MẶT TRỜI (BAO GỒM CERES & ERIS)
 // ============================================================================
 export function createPlanetMaterialMaps(planetId) {
-  const w = planetId === 'ceres' || planetId === 'eris' ? 512 : 1024;
+  const smallBodies = ['ceres', 'eris', 'vesta', 'haumea', 'makemake', 'sedna'];
+  const w = smallBodies.includes(planetId) ? 512 : 1024;
   const h = w / 2;
   const { canvas, ctx } = makeCanvas(w, h);
   const { canvas: bumpCanvas, ctx: bumpCtx } = makeCanvas(w, h);
@@ -337,7 +338,6 @@ export function createPlanetMaterialMaps(planetId) {
         const u = x / w;
         const n = fbm(u, v, 4);
         const idx = (y * w + x) * 4;
-        // Băng metan trắng sáng phản xạ cao (albedo 0.96)
         img.data[idx] = Math.floor(204 + n * 44);
         img.data[idx + 1] = Math.floor(214 + n * 38);
         img.data[idx + 2] = Math.floor(228 + n * 26);
@@ -346,6 +346,94 @@ export function createPlanetMaterialMaps(planetId) {
     }
     ctx.putImageData(img, 0, 0);
     drawCraters(ctx, w, h, 55, 152, 2, 14, 0.2, 0.16);
+    return { map: finalizeTexture(canvas) };
+  }
+
+  if (planetId === 'vesta') {
+    const fbm = createPeriodicNoise(161, 28, 14);
+    const img = ctx.createImageData(w, h);
+    const bImg = bumpCtx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const v = y / h;
+      for (let x = 0; x < w; x++) {
+        const u = x / w;
+        const n = fbm(u, v, 5);
+        const idx = (y * w + x) * 4;
+        // Rãnh xích đạo Divalia Fossae + bồn địa cực nam Rheasilvia
+        const trough = Math.exp(-Math.pow((v - 0.56) * 28, 2)) * 0.22;
+        const southBasin = v > 0.78 ? (v - 0.78) * 1.4 : 0;
+        const base = Math.max(40, Math.floor((112 + n * 76) * (1 - trough) - southBasin * 30));
+        img.data[idx] = base + 10; img.data[idx + 1] = base + 4; img.data[idx + 2] = base - 4; img.data[idx + 3] = 255;
+        bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = base; bImg.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    bumpCtx.putImageData(bImg, 0, 0);
+    drawCraters(ctx, w, h, 165, 162, 2, 18, 0.24, 0.42);
+    drawCraters(bumpCtx, w, h, 165, 162, 2, 18, 0.45, 0.65);
+    return { map: finalizeTexture(canvas), bumpMap: finalizeTexture(bumpCanvas, false), bumpScale: 0.1 };
+  }
+
+  if (planetId === 'haumea') {
+    const fbm = createPeriodicNoise(171, 24, 12);
+    const img = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const v = y / h;
+      for (let x = 0; x < w; x++) {
+        const u = x / w;
+        const n = fbm(u, v, 4);
+        const idx = (y * w + x) * 4;
+        // Băng tinh khiết trắng sáng + đốm đỏ sẫm đặc trưng trên một bán cầu
+        const spot = Math.exp(-Math.pow((u - 0.42) * 9, 2) - Math.pow((v - 0.46) * 8, 2));
+        const r = (212 + n * 38) * (1 - spot * 0.28) + 158 * spot * 0.28;
+        const g = (218 + n * 34) * (1 - spot * 0.58) + 64 * spot * 0.58;
+        const b = (228 + n * 26) * (1 - spot * 0.68) + 52 * spot * 0.68;
+        img.data[idx] = Math.floor(r); img.data[idx + 1] = Math.floor(g); img.data[idx + 2] = Math.floor(b); img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    drawCraters(ctx, w, h, 45, 172, 2, 12, 0.18, 0.18);
+    return { map: finalizeTexture(canvas) };
+  }
+
+  if (planetId === 'makemake') {
+    const fbm = createPeriodicNoise(181, 24, 12);
+    const img = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const v = y / h;
+      for (let x = 0; x < w; x++) {
+        const u = x / w;
+        const n = fbm(u, v, 5);
+        const idx = (y * w + x) * 4;
+        img.data[idx] = Math.floor(178 + n * 62);
+        img.data[idx + 1] = Math.floor(114 + n * 54);
+        img.data[idx + 2] = Math.floor(88 + n * 44);
+        img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    drawCraters(ctx, w, h, 65, 182, 2, 14, 0.16, 0.24);
+    return { map: finalizeTexture(canvas) };
+  }
+
+  if (planetId === 'sedna') {
+    const fbm = createPeriodicNoise(191, 24, 12);
+    const img = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const v = y / h;
+      for (let x = 0; x < w; x++) {
+        const u = x / w;
+        const n = fbm(u, v, 5);
+        const idx = (y * w + x) * 4;
+        // Sắc đỏ thẫm tholin đặc trưng của Sedna
+        img.data[idx] = Math.floor(168 + n * 66);
+        img.data[idx + 1] = Math.floor(48 + n * 42);
+        img.data[idx + 2] = Math.floor(38 + n * 32);
+        img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    drawCraters(ctx, w, h, 50, 192, 2, 12, 0.15, 0.26);
     return { map: finalizeTexture(canvas) };
   }
 
@@ -649,6 +737,88 @@ export function createExoplanetMaps(exoId) {
         img.data[idx] = Math.floor(165 + b1 * 72 - b2 * 22);
         img.data[idx + 1] = Math.floor(104 + b1 * 68 - b2 * 18);
         img.data[idx + 2] = Math.floor(62 + b1 * 48 - b2 * 12);
+        img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return { map: finalizeTexture(canvas) };
+  }
+
+  if (exoId === 'k2_18b') {
+    const fbm = createPeriodicNoise(361, 24, 12);
+    const fbmC1 = createPeriodicNoise(362, 28, 14);
+    const fbmC2 = createPeriodicNoise(363, 36, 18);
+    const { canvas: cC1, ctx: cCtx1 } = makeCanvas(w, h);
+    const { canvas: cC2, ctx: cCtx2 } = makeCanvas(w, h);
+    const cImg1 = cCtx1.createImageData(w, h);
+    const cImg2 = cCtx2.createImageData(w, h);
+
+    for (let y = 0; y < h; y++) {
+      const v = y / h;
+      const lat = Math.abs(v - 0.5) * 2;
+      for (let x = 0; x < w; x++) {
+        const u = x / w;
+        const idx = (y * w + x) * 4;
+        const n = fbm(u, v, 5);
+        const band = Math.sin(v * Math.PI * 10 + n * 2.4) * 0.5 + 0.5;
+        // Đại dương Hycean toàn cầu xanh ngọc–lam thẫm
+        img.data[idx] = Math.floor(10 + band * 26 + lat * 24);
+        img.data[idx + 1] = Math.floor(82 + band * 76 + n * 34);
+        img.data[idx + 2] = Math.floor(148 + band * 78 + n * 24);
+        img.data[idx + 3] = 255;
+
+        const cl1 = fbmC1(u + Math.sin(v * 12) * 0.05, v, 4);
+        cImg1.data[idx] = 225; cImg1.data[idx + 1] = 248; cImg1.data[idx + 2] = 255;
+        cImg1.data[idx + 3] = Math.max(0, Math.min(255, Math.floor((cl1 - 0.5) * 520)));
+
+        const cl2 = fbmC2(u * 1.5 - Math.cos(v * 14) * 0.04, v, 4);
+        cImg2.data[idx] = 170; cImg2.data[idx + 1] = 235; cImg2.data[idx + 2] = 255;
+        cImg2.data[idx + 3] = Math.max(0, Math.min(255, Math.floor((cl2 - 0.56) * 440)));
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    cCtx1.putImageData(cImg1, 0, 0);
+    cCtx2.putImageData(cImg2, 0, 0);
+    return {
+      map: finalizeTexture(canvas),
+      cloudMap: finalizeTexture(cC1),
+      cloudMap2: finalizeTexture(cC2),
+    };
+  }
+
+  if (exoId === 'wasp_12b') {
+    const fbm = createPeriodicNoise(371, 28, 14);
+    for (let y = 0; y < h; y++) {
+      const v = y / h;
+      for (let x = 0; x < w; x++) {
+        const u = x / w;
+        const idx = (y * w + x) * 4;
+        const n = fbm(u * 2, v * 4, 5);
+        const hotBand = Math.exp(-Math.pow((v - 0.5) * 3.8, 2));
+        // Khí quyển hấp thụ 94% ánh sáng màu than đen với rãnh nhiệt đỏ tím rực cháy
+        img.data[idx] = Math.min(255, Math.floor(32 + n * 48 + hotBand * n * 165));
+        img.data[idx + 1] = Math.min(255, Math.floor(14 + n * 24 + hotBand * n * 52));
+        img.data[idx + 2] = Math.min(255, Math.floor(24 + n * 32 + hotBand * n * 78));
+        img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return { map: finalizeTexture(canvas) };
+  }
+
+  if (exoId === 'kelt_9b') {
+    const fbm = createPeriodicNoise(381, 32, 16);
+    for (let y = 0; y < h; y++) {
+      const v = y / h;
+      for (let x = 0; x < w; x++) {
+        const u = x / w;
+        const idx = (y * w + x) * 4;
+        const turb = (fbm(u * 2.5, v * 5, 5) - 0.5) * 0.08;
+        const band = Math.sin((v + turb) * Math.PI * 12) * 0.5 + 0.5;
+        // Bề mặt siêu nóng 4.600 K hơi sắt–titan xanh lam tím phát sáng
+        img.data[idx] = Math.min(255, Math.floor(155 + band * 95));
+        img.data[idx + 1] = Math.min(255, Math.floor(135 + band * 105));
+        img.data[idx + 2] = Math.min(255, Math.floor(215 + band * 40));
         img.data[idx + 3] = 255;
       }
     }

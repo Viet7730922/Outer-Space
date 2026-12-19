@@ -20,6 +20,13 @@ import {
   buildQuasarObject,
   buildGalaxyObject,
 } from './deepSpaceBuilders.js';
+import {
+  buildNewExoplanetSystem,
+  buildNewStarObject,
+  buildNewBlackHoleObject,
+  buildNewQuasarObject,
+  buildNewGalaxyObject,
+} from './deepSpaceNewBuilders.js';
 
 // Phân bố màu sao theo lớp phổ thực tế (O, B, A, F, G, K, M)
 function pickStarColor() {
@@ -229,40 +236,55 @@ export function buildDeepSpace(scene, renderer) {
     });
   }
 
-  // 4.1 Ngoại Hành Tinh (6 hệ nổi tiếng: Kepler-186f, TRAPPIST-1e, 55 Cancri e, HD 189733b, J1407b, Proxima b)
+  // 4.1 Ngoại Hành Tinh (10 hệ khoa học thực tế)
+  const newExoSubtypes = new Set(['hycean_world', 'wasp12b', 'kelt9b', 'pulsar_planets']);
   for (const exo of EXOPLANETS_DATA) {
-    const built = buildExoplanetSystem(exo, animatedUniforms, clickables);
+    const built = newExoSubtypes.has(exo.subtype)
+      ? buildNewExoplanetSystem(exo, pixelRatio, animatedUniforms, clickables, jetGroups)
+      : buildExoplanetSystem(exo, animatedUniforms, clickables);
     registerBuilt(exo, built);
   }
 
-  // 4.2 Các Sao & Tinh Vân (Betelgeuse, UY Scuti, Sirius A&B, WR 140, R136a1, Pulsar Đôi, Tinh vân Orion)
+  // 4.2 Các Sao & Tinh Vân (11 kỳ quan sao & tinh vân thực tế)
+  const newStarSubtypes = new Set(['eta_carinae', 'magnetar', 'light_echo', 'crab_nebula']);
   for (const star of STARS_DATA) {
-    const built = buildStarObject(star, pixelRatio, animatedUniforms, clickables, jetGroups);
+    const built = newStarSubtypes.has(star.subtype)
+      ? buildNewStarObject(star, pixelRatio, animatedUniforms, clickables, jetGroups)
+      : buildStarObject(star, pixelRatio, animatedUniforms, clickables, jetGroups);
     registerBuilt(star, built);
   }
 
-  // 4.3 10 Chòm Sao khoa học 3D (Orion, Ursa Major, Cassiopeia, Scorpius, Cygnus, Crux, Taurus, Lyra, Gemini, Canis Major)
+  // 4.3 13 Chòm Sao khoa học 3D
   for (const con of CONSTELLATIONS_DATA) {
     const built = buildConstellationObject(con, pixelRatio, animatedUniforms, clickables);
     if (built.linesMesh) constellationLines.push(built.linesMesh);
     registerBuilt(con, built);
   }
 
-  // 4.3 Hố Đen (M87*, Sagittarius A*, Cygnus X-1, OJ 287 Đôi, Gargantua)
+  // 4.4 Hố Đen (8 hố đen khoa học thực tế)
+  const newBhSubtypes = new Set(['gw_merger', 'gaia_bh1', 'tde_spaghetti']);
   for (const bh of BLACKHOLES_DATA) {
-    const built = buildBlackHoleObject(bh, animatedUniforms, clickables, jetGroups);
+    const built = newBhSubtypes.has(bh.subtype)
+      ? buildNewBlackHoleObject(bh, pixelRatio, animatedUniforms, clickables)
+      : buildBlackHoleObject(bh, animatedUniforms, clickables, jetGroups);
     registerBuilt(bh, built);
   }
 
-  // 4.4 Chuẩn Tinh (3C 273, TON 618, J0529-4351, PKS 0637-752)
+  // 4.5 Chuẩn Tinh (7 chuẩn tinh nổi tiếng)
+  const newQuasarSubtypes = new Set(['water_quasar', 'twin_lens_quasar', 'early_quasar']);
   for (const q of QUASARS_DATA) {
-    const built = buildQuasarObject(q, pixelRatio, animatedUniforms, clickables, jetGroups);
+    const built = newQuasarSubtypes.has(q.subtype)
+      ? buildNewQuasarObject(q, pixelRatio, animatedUniforms, clickables, jetGroups)
+      : buildQuasarObject(q, pixelRatio, animatedUniforms, clickables, jetGroups);
     registerBuilt(q, built);
   }
 
-  // 4.5 8 Thiên Hà đẹp trong bài báo khoa học (Andromeda, Whirlpool, Sombrero, Cartwheel, Antennae, Hoag, Centaurus A, Pinwheel)
+  // 4.6 11 Thiên Hà đẹp trong bài báo khoa học
+  const newGalMorphs = new Set(['black_eye', 'cigar_m82', 'stephans_quintet']);
   for (const gal of GALAXIES_DATA) {
-    const built = buildGalaxyObject(gal, pixelRatio, animatedUniforms, clickables, jetGroups);
+    const built = newGalMorphs.has(gal.morphology)
+      ? buildNewGalaxyObject(gal, pixelRatio, animatedUniforms, clickables)
+      : buildGalaxyObject(gal, pixelRatio, animatedUniforms, clickables, jetGroups);
     registerBuilt(gal, built);
   }
 

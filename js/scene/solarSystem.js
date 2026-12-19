@@ -115,19 +115,24 @@ export function buildSolarSystem(scene) {
     orbitPlane.rotation.z = THREE.MathUtils.degToRad(p.orbitInclination || 0);
     root.add(orbitPlane);
 
-    // Đường quỹ đạo sắc nét
+    // Đường quỹ đạo sắc nét (hỗ trợ quỹ đạo elip lệch tâm Kepler như Sedna)
+    const ecc = p.orbitEccentricity || 0;
+    const sqrt1mE2 = Math.sqrt(1 - ecc * ecc);
     const orbitPts = [];
     const segs = 220;
     for (let i = 0; i <= segs; i++) {
       const a = (i / segs) * Math.PI * 2;
-      orbitPts.push(new THREE.Vector3(Math.cos(a) * p.orbitRadius, 0, Math.sin(a) * p.orbitRadius));
+      const ox = p.orbitRadius * (Math.cos(a) - ecc);
+      const oz = p.orbitRadius * sqrt1mE2 * Math.sin(a);
+      orbitPts.push(new THREE.Vector3(ox, 0, oz));
     }
     const orbitGeo = new THREE.BufferGeometry().setFromPoints(orbitPts);
-    const isDwarf = p.id === 'pluto' || p.id === 'ceres' || p.id === 'eris';
+    const isDwarf = ['pluto', 'ceres', 'eris', 'haumea', 'makemake', 'vesta', 'sedna'].includes(p.id);
+    const orbitColor = p.id === 'sedna' ? 0xd9594c : isDwarf ? 0x9b82c8 : 0x5484c4;
     const orbitMat = new THREE.LineBasicMaterial({
-      color: isDwarf ? 0x9b82c8 : 0x5484c4,
+      color: orbitColor,
       transparent: true,
-      opacity: isDwarf ? 0.24 : 0.32,
+      opacity: p.id === 'sedna' ? 0.38 : isDwarf ? 0.24 : 0.32,
     });
     const orbitLine = new THREE.LineLoop(orbitGeo, orbitMat);
     orbitPlane.add(orbitLine);
@@ -136,7 +141,11 @@ export function buildSolarSystem(scene) {
     // Nhóm vị trí hành tinh chuyển động trên quỹ đạo
     const planetHolder = new THREE.Group();
     const angle = p.initialAngle;
-    planetHolder.position.set(Math.cos(angle) * p.orbitRadius, 0, Math.sin(angle) * p.orbitRadius);
+    planetHolder.position.set(
+      p.orbitRadius * (Math.cos(angle) - ecc),
+      0,
+      p.orbitRadius * sqrt1mE2 * Math.sin(angle)
+    );
     orbitPlane.add(planetHolder);
 
     // Nhóm nghiêng trục tự quay
@@ -206,6 +215,9 @@ export function buildSolarSystem(scene) {
     }
 
     planetMesh.userData = { targetId: p.id };
+    if (p.bodyScale) {
+      planetMesh.scale.set(...p.bodyScale);
+    }
     tiltGroup.add(planetMesh);
     clickables.push(planetMesh);
 
@@ -455,11 +467,24 @@ export function buildSolarSystem(scene) {
       if (entry.data.id === 'sun') continue;
 
       entry.angle += simDt * entry.data.orbitSpeed * 0.42;
-      entry.holder.position.set(
-        Math.cos(entry.angle) * entry.data.orbitRadius,
-        0,
-        Math.sin(entry.angle) * entry.data.orbitRadius
-      );
+      const ecc = entry.data.orbitEccentricity || 0;
+      if (ecc > 0) {
+        let E = entry.angle;
+        for (let k = 0; k < 4; k++) {
+          E -= (E - ecc * Math.sin(E) - entry.angle) / (1 - ecc * Math.cos(E));
+        }
+        entry.holder.position.set(
+          entry.data.orbitRadius * (Math.cos(E) - ecc),
+          0,
+          entry.data.orbitRadius * Math.sqrt(1 - ecc * ecc) * Math.sin(E)
+        );
+      } else {
+        entry.holder.position.set(
+          Math.cos(entry.angle) * entry.data.orbitRadius,
+          0,
+          Math.sin(entry.angle) * entry.data.orbitRadius
+        );
+      }
 
       entry.mesh.rotation.y += simDt * entry.data.rotationSpeed * 0.85;
       if (entry.cloudMesh) {
