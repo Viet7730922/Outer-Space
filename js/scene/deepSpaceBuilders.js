@@ -16,6 +16,12 @@ import {
   relativisticJetFragmentShader,
   lavaPlanetVertexShader,
   lavaPlanetFragmentShader,
+  wr140ShellsVertexShader,
+  wr140ShellsFragmentShader,
+  wr140ShockVertexShader,
+  wr140ShockFragmentShader,
+  planetaryNebulaVertexShader,
+  planetaryNebulaFragmentShader,
 } from '../shaders/shaders.js';
 import {
   createExoplanetMaps,
@@ -45,6 +51,62 @@ function createStarPointCloud(positions, colors, sizes, phases, pixelRatio, anim
   });
   animatedUniforms.push(mat.uniforms);
   return new THREE.Points(geo, mat);
+}
+
+// Tạo texture tia nhiễu xạ quang học (4 cánh cho sao sáng chòm sao, 6 cánh lục giác cho ảnh kính JWST)
+const spikeTexCache = new Map();
+function createDiffractionSpikeTexture(colorHex = '#ffffff', points = 4) {
+  const key = `${colorHex}_${points}`;
+  if (spikeTexCache.has(key)) return spikeTexCache.get(key);
+
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const cx = size / 2;
+  const cy = size / 2;
+
+  const col = new THREE.Color(colorHex);
+  const r = Math.round(col.r * 255);
+  const g = Math.round(col.g * 255);
+  const b = Math.round(col.b * 255);
+
+  // Lõi tròn dịu
+  const coreGrad = ctx.createRadialGradient(cx, cy, 1, cx, cy, size * 0.24);
+  coreGrad.addColorStop(0, 'rgba(255,255,255,0.95)');
+  coreGrad.addColorStop(0.35, `rgba(${r},${g},${b},0.48)`);
+  coreGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = coreGrad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Vẽ các tia nhiễu xạ sắc nét
+  ctx.save();
+  ctx.translate(cx, cy);
+  const rayPairs = points === 6 ? 3 : 2;
+  for (let i = 0; i < rayPairs; i++) {
+    ctx.save();
+    const angle = points === 6 ? (i * Math.PI) / 3 + Math.PI / 6 : (i * Math.PI) / 2;
+    ctx.rotate(angle);
+    const grad = ctx.createLinearGradient(-cx, 0, cx, 0);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(0.34, `rgba(${r},${g},${b},0.22)`);
+    grad.addColorStop(0.47, 'rgba(255,255,255,0.88)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,1.0)');
+    grad.addColorStop(0.53, 'rgba(255,255,255,0.88)');
+    grad.addColorStop(0.66, `rgba(${r},${g},${b},0.22)`);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(-cx, -1.6, size, 3.2);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  spikeTexCache.set(key, tex);
+  return tex;
 }
 
 // Tạo hitbox vô hình để raycaster chọn thiên thể dễ dàng
@@ -675,88 +737,246 @@ export function buildStarObject(data, pixelRatio, animatedUniforms, clickables, 
   }
 
   if (data.subtype === 'wr140') {
-    // Wolf-Rayet 140 — Biểu tượng JWST với 17 vòng bụi cacbon đồng tâm bo góc!
+    // ========================================================================
+    // WOLF-RAYET 140 — HOẠT ẢNH KEPLER LỆCH TÂM CAO + SÓNG XUNG KÍCH VA CHẠM
+    // + 17 VÒNG BỤI CACBON ĐỒNG TÂM GIÃN NỞ LIÊN TỤC (JWST MIRI 2022–2025)
+    // ========================================================================
     const wrGroup = new THREE.Group();
-    wrGroup.rotation.set(0.35, 0.22, -0.18);
+    wrGroup.rotation.set(0.28, 0.18, -0.14);
     root.add(wrGroup);
 
-    const binaryPivot = new THREE.Group();
-    wrGroup.add(binaryPivot);
+    const orbitEcc = 0.84; // Độ lệch tâm cực cao (thực tế e = 0.899)
+    const semiMajor = 36;
+    const sqrt1mE2 = Math.sqrt(1 - orbitEcc * orbitEcc);
+    const minSep = semiMajor * (1 - orbitEcc);
+    const maxSep = semiMajor * (1 + orbitEcc);
 
-    const { starGroup: wrStar } = createPlasmaStar({
-      radius: 14,
-      colors: ['#ffffff', '#ffd98a', '#ff7b24', '#8c2208'],
+    // Đường quỹ đạo elip lệch tâm của hai ngôi sao WC7 & O5Ia
+    const makeEllipse = (scaleFactor, colorHex) => {
+      const pts = [];
+      for (let i = 0; i <= 120; i++) {
+        const E = (i / 120) * Math.PI * 2;
+        const x = semiMajor * (Math.cos(E) - orbitEcc) * scaleFactor;
+        const z = semiMajor * sqrt1mE2 * Math.sin(E) * scaleFactor;
+        pts.push(new THREE.Vector3(x, 0, z));
+      }
+      return new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity: 0.34,
+        })
+      );
+    };
+    wrGroup.add(makeEllipse(-0.58, 0xffb85c), makeEllipse(0.42, 0x66c4ff));
+
+    // Ngôi sao Wolf-Rayet WC7 rực vàng trắng
+    const { starGroup: wrStar, coreMesh: wrCore } = createPlasmaStar({
+      radius: 7.5,
+      colors: ['#ffffff', '#ffe094', '#ff8528', '#8c2208'],
       coronaColor: '#ffaa44',
       cellScale: 4.5,
-      speed: 0.24,
+      speed: 0.28,
       brightness: 1.45,
       animatedUniforms,
     });
-    wrStar.position.set(-14, 0, 0);
-    binaryPivot.add(wrStar);
+    wrCore.userData = { targetId: data.id };
+    clickables.push(wrCore);
+    wrGroup.add(wrStar);
 
-    const { starGroup: oStar } = createPlasmaStar({
-      radius: 11,
+    // Ngôi sao siêu khổng lồ O5Ia trắng xanh
+    const { starGroup: oStar, coreMesh: oCore } = createPlasmaStar({
+      radius: 6.2,
       colors: ['#ffffff', '#94dcff', '#3b7aff', '#1c348c'],
       coronaColor: '#66b8ff',
       cellScale: 4.5,
-      speed: 0.22,
+      speed: 0.25,
       brightness: 1.42,
       animatedUniforms,
     });
-    oStar.position.set(16, 0, 0);
-    binaryPivot.add(oStar);
+    oCore.userData = { targetId: data.id };
+    clickables.push(oCore);
+    wrGroup.add(oStar);
 
-    // 14 vòng bụi đồng tâm dạng siêu-elip (squircle) giống hệt ảnh JWST MIRI!
-    const shells = [];
-    const totalParticles = 9500;
-    const pos = new Float32Array(totalParticles * 3);
-    const col = new Float32Array(totalParticles * 3);
-    const sizes = new Float32Array(totalParticles);
-    const phases = new Float32Array(totalParticles);
+    // Nón sóng xung kích va chạm gió sao (Colliding-Wind Bow Shock Cone)
+    const shockGeo = new THREE.CylinderGeometry(28, 3.2, 54, 32, 1, true);
+    shockGeo.translate(0, 27, 0);
+    const shockMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uFlare: { value: 0.5 },
+      },
+      vertexShader: wr140ShockVertexShader,
+      fragmentShader: wr140ShockFragmentShader,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    animatedUniforms.push(shockMat.uniforms);
+    const shockCone = new THREE.Mesh(shockGeo, shockMat);
+    const shockPivot = new THREE.Group();
+    shockPivot.add(shockCone);
+    wrGroup.add(shockPivot);
 
-    const ringCount = 14;
-    const perRing = Math.floor(totalParticles / ringCount);
-    const cInner = new THREE.Color('#ffe8b3');
-    const cMid = new THREE.Color('#ff9d3b');
-    const cOuter = new THREE.Color('#b84214');
+    // Tia nhiễu xạ 6 cánh đặc trưng của kính viễn vọng không gian JWST tại lõi
+    const jwstSpikes = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createDiffractionSpikeTexture('#ffd48c', 6),
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    jwstSpikes.scale.set(175, 175, 1);
+    wrGroup.add(jwstSpikes);
 
-    let idx = 0;
-    for (let rIdx = 0; rIdx < ringCount; rIdx++) {
-      const f = rIdx / (ringCount - 1);
-      const baseR = 32 + rIdx * 17.5;
-      for (let j = 0; j < perRing && idx < totalParticles; j++, idx++) {
-        const theta = (j / perRing) * Math.PI * 2 + (Math.random() - 0.5) * 0.04;
-        // Hình vuông bo góc đặc trưng của sóng va chạm gió sao WR 140
-        const squircle = 1.0 + 0.12 * Math.cos(4 * theta + 0.6);
-        const rad = baseR * squircle + (Math.random() - 0.5) * 3.8;
+    // 3 lớp mặt phẳng thể tích 3D chứa 17 vòng bụi đồng tâm giãn nở liên tục bằng GLSL Shader
+    const maxShellR = 325;
+    const shellMaterials = [];
+    const shellConfigs = [
+      { rotX: Math.PI / 2, rotZ: 0, opacity: 0.92 },
+      { rotX: Math.PI / 2 + 0.16, rotZ: 0.12, opacity: 0.42 },
+      { rotX: Math.PI / 2 - 0.16, rotZ: -0.12, opacity: 0.42 },
+    ];
+    for (const cfg of shellConfigs) {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uCycle: { value: 0 },
+          uMaxRadius: { value: maxShellR },
+          uPeriastronFlare: { value: 0 },
+          uOpacityScale: { value: cfg.opacity },
+        },
+        vertexShader: wr140ShellsVertexShader,
+        fragmentShader: wr140ShellsFragmentShader,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      animatedUniforms.push(mat.uniforms);
+      shellMaterials.push(mat);
 
-        pos[idx * 3] = Math.cos(theta) * rad;
-        pos[idx * 3 + 1] = (Math.random() - 0.5) * (6 + f * 18);
-        pos[idx * 3 + 2] = Math.sin(theta) * rad * 0.92;
-
-        const c = cInner.clone();
-        if (f < 0.45) c.lerp(cMid, f / 0.45);
-        else c.copy(cMid).lerp(cOuter, (f - 0.45) / 0.55);
-        const fade = 1.0 - f * 0.58;
-        c.multiplyScalar(fade);
-
-        col[idx * 3] = c.r; col[idx * 3 + 1] = c.g; col[idx * 3 + 2] = c.b;
-        sizes[idx] = (5.5 - f * 2.0) + Math.random() * 4.5;
-        phases[idx] = Math.random() * Math.PI * 2;
-      }
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(maxShellR * 2, maxShellR * 2, 1, 1), mat);
+      plane.rotation.x = cfg.rotX;
+      plane.rotation.z = cfg.rotZ;
+      wrGroup.add(plane);
     }
-    const dustRings = createStarPointCloud(pos, col, sizes, phases, pixelRatio, animatedUniforms);
-    wrGroup.add(dustRings);
-    shells.push(dustRings);
 
-    root.add(createHitbox(140, data.id, clickables));
+    // 2.600 hạt bụi cacbon PAH 3D bay giãn nở thực sự ra ngoài theo từng đợt vỏ!
+    const dustCount = 2600;
+    const dPos = new Float32Array(dustCount * 3);
+    const dCol = new Float32Array(dustCount * 3);
+    const dSize = new Float32Array(dustCount);
+    const dPhase = new Float32Array(dustCount);
+    const dustMeta = new Float32Array(dustCount * 4); // theta, shellFrac, yJitter, squircle
 
-    updaters.push((simDt, elapsed) => {
-      binaryPivot.rotation.y += simDt * 0.95;
-      const breath = 1.0 + ((elapsed * 0.035) % 0.08);
-      dustRings.scale.set(breath, 1, breath);
-      dustRings.rotation.y += simDt * 0.012;
+    const cWarm = new THREE.Color('#ffe2a6');
+    const cOrange = new THREE.Color('#ff8426');
+    const cDeep = new THREE.Color('#9c2c0e');
+
+    for (let i = 0; i < dustCount; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const shellIdx = Math.floor(Math.random() * 17);
+      const frac = (shellIdx + (Math.random() - 0.5) * 0.16) / 17.5;
+      const yJitter = (Math.random() - 0.5) * 28;
+      const squircle =
+        1.0 + 0.115 * Math.cos(4 * theta + 0.48) + 0.095 * Math.cos(theta - 0.72) - 0.04 * Math.cos(2 * theta + 0.2);
+
+      dustMeta[i * 4] = theta;
+      dustMeta[i * 4 + 1] = ((frac % 1) + 1) % 1;
+      dustMeta[i * 4 + 2] = yJitter;
+      dustMeta[i * 4 + 3] = squircle;
+
+      dSize[i] = 3.2 + Math.random() * 5.2;
+      dPhase[i] = Math.random() * Math.PI * 2;
+    }
+
+    const dustCloud = createStarPointCloud(dPos, dCol, dSize, dPhase, pixelRatio, animatedUniforms);
+    wrGroup.add(dustCloud);
+
+    root.add(createHitbox(185, data.id, clickables));
+
+    let orbitCycle = 0.0;
+    const dirVec = new THREE.Vector3();
+    const upAxis = new THREE.Vector3(0, 1, 0);
+    const tmpCol = new THREE.Color();
+
+    updaters.push((simDt) => {
+      // 1 chu kỳ quỹ đạo 7,93 năm ≈ ~5,5 giây ở tốc độ 1.0x
+      orbitCycle += simDt * 0.185;
+      const meanAnomaly = (orbitCycle % 1) * Math.PI * 2;
+
+      // Giải phương trình Kepler M = E - e*sin(E) để hai sao tăng tốc chân thực tại cận điểm!
+      let E = meanAnomaly;
+      for (let k = 0; k < 5; k++) {
+        E -= (E - orbitEcc * Math.sin(E) - meanAnomaly) / (1 - orbitEcc * Math.cos(E));
+      }
+      const rx = semiMajor * (Math.cos(E) - orbitEcc);
+      const rz = semiMajor * sqrt1mE2 * Math.sin(E);
+
+      const wrX = -0.58 * rx;
+      const wrZ = -0.58 * rz;
+      const oX = 0.42 * rx;
+      const oZ = 0.42 * rz;
+
+      wrStar.position.set(wrX, 0, wrZ);
+      oStar.position.set(oX, 0, oZ);
+
+      // Tính độ bùng sáng va chạm gió sao (cực đại ngay tại cận điểm periastron!)
+      const sep = Math.hypot(rx, rz);
+      const closeness = Math.max(0, 1 - (sep - minSep) / (maxSep - minSep));
+      const flare = Math.pow(closeness, 2.8);
+
+      // Hướng nón sóng xung kích bọc quanh sao O5 quay lưng lại sao Wolf-Rayet
+      dirVec.set(oX - wrX, 0, oZ - wrZ).normalize();
+      shockPivot.position.set(
+        wrX + (oX - wrX) * 0.68,
+        0,
+        wrZ + (oZ - wrZ) * 0.68
+      );
+      shockPivot.quaternion.setFromUnitVectors(upAxis, dirVec);
+      const coneScale = 0.65 + flare * 0.75;
+      shockPivot.scale.set(coneScale, coneScale, coneScale);
+      shockMat.uniforms.uFlare.value = flare;
+
+      // Tia nhiễu xạ JWST lóe sáng dịu khi đi qua cận điểm
+      const spikeS = 165 + flare * 68;
+      jwstSpikes.scale.set(spikeS, spikeS, 1);
+
+      // Đồng bộ toàn bộ 17 vòng bụi shader theo chính xác chu kỳ quỹ đạo!
+      for (const sm of shellMaterials) {
+        sm.uniforms.uCycle.value = orbitCycle;
+        sm.uniforms.uPeriastronFlare.value = flare;
+      }
+
+      // Cập nhật vị trí & màu nhiệt độ của 2.600 hạt bụi 3D giãn nở liên tục
+      const posArr = dustCloud.geometry.attributes.position.array;
+      const colArr = dustCloud.geometry.attributes.color.array;
+      const shift = orbitCycle / 17.5;
+      for (let i = 0; i < dustCount; i++) {
+        const theta = dustMeta[i * 4];
+        const rNorm = (dustMeta[i * 4 + 1] + shift) % 1;
+        const yJit = dustMeta[i * 4 + 2];
+        const sq = dustMeta[i * 4 + 3];
+
+        const rad = (20 + rNorm * (maxShellR - 20)) * sq;
+        posArr[i * 3] = Math.cos(theta) * rad;
+        posArr[i * 3 + 1] = yJit * (0.25 + rNorm * 1.15);
+        posArr[i * 3 + 2] = Math.sin(theta) * rad;
+
+        if (rNorm < 0.35) tmpCol.copy(cWarm).lerp(cOrange, rNorm / 0.35);
+        else tmpCol.copy(cOrange).lerp(cDeep, (rNorm - 0.35) / 0.65);
+        const fade = Math.sin(Math.min(1, rNorm / 0.08) * (Math.PI / 2)) * (1 - rNorm * 0.72);
+        colArr[i * 3] = tmpCol.r * fade;
+        colArr[i * 3 + 1] = tmpCol.g * fade;
+        colArr[i * 3 + 2] = tmpCol.b * fade;
+      }
+      dustCloud.geometry.attributes.position.needsUpdate = true;
+      dustCloud.geometry.attributes.color.needsUpdate = true;
     });
     return { root, focusObject: root, updaters };
   }
@@ -1799,4 +2019,258 @@ export function buildGalaxyObject(data, pixelRatio, animatedUniforms, clickables
     },
   ];
   return { root, focusObject: root, updaters };
+}
+
+// ============================================================================
+// 6. BỘ DỰNG 10 CHÒM SAO KHOA HỌC 3D (GAIA DR3 DEPTH + TINH VÂN + CỤM SAO)
+// ============================================================================
+export function buildConstellationObject(data, pixelRatio, animatedUniforms, clickables) {
+  const root = new THREE.Group();
+  root.position.set(...data.position);
+
+  const starAnchors = [];
+  const updaters = [];
+
+  // 1. Nền sao phụ tinh tế bao quanh vùng trời của chòm sao
+  {
+    const bgCount = 340;
+    const pos = new Float32Array(bgCount * 3);
+    const col = new Float32Array(bgCount * 3);
+    const sizes = new Float32Array(bgCount);
+    const phases = new Float32Array(bgCount);
+    for (let i = 0; i < bgCount; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 440;
+      pos[i * 3 + 1] = (Math.random() - 0.5) * 380;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 280;
+      const tint = Math.random();
+      const c =
+        tint < 0.35
+          ? new THREE.Color('#a6caff')
+          : tint < 0.72
+            ? new THREE.Color('#f0f4ff')
+            : new THREE.Color('#ffd9a8');
+      c.multiplyScalar(0.35 + Math.random() * 0.45);
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      sizes[i] = 2.0 + Math.random() * 4.2;
+      phases[i] = Math.random() * Math.PI * 2;
+    }
+    root.add(createStarPointCloud(pos, col, sizes, phases, pixelRatio, animatedUniforms));
+  }
+
+  // 2. Các thiên thể sâu thực tế nằm trong chòm sao (M42, Barnard's Loop, Pleiades, M57, Cas A, Rho Ophiuchi...)
+  for (let dIdx = 0; dIdx < (data.deepSkyObjects || []).length; dIdx++) {
+    const dso = data.deepSkyObjects[dIdx];
+    if (dso.type === 'nebula_glow') {
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: createNebulaSpriteTexture(dso.inner, dso.mid, 'rgba(0,0,0,0)', 900 + dIdx * 17),
+          transparent: true,
+          opacity: 0.78,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      sprite.position.set(...dso.pos);
+      sprite.scale.set(dso.scale, dso.scale * 0.88, 1);
+      root.add(sprite);
+
+      if (dso.name) {
+        const anchor = new THREE.Object3D();
+        anchor.position.set(...dso.pos);
+        root.add(anchor);
+        starAnchors.push({ anchor, label: dso.name, sub: 'Tinh vân', isDso: true });
+      }
+    } else if (dso.type === 'ring_nebula') {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uColorInner: { value: new THREE.Color(dso.inner || '#4ff5ff') },
+          uColorOuter: { value: new THREE.Color(dso.outer || '#ff8838') },
+        },
+        vertexShader: planetaryNebulaVertexShader,
+        fragmentShader: planetaryNebulaFragmentShader,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      animatedUniforms.push(mat.uniforms);
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(dso.scale, dso.scale), mat);
+      plane.position.set(...dso.pos);
+      root.add(plane);
+
+      if (dso.name) {
+        const anchor = new THREE.Object3D();
+        anchor.position.set(...dso.pos);
+        root.add(anchor);
+        starAnchors.push({ anchor, label: dso.name, sub: 'Tinh vân', isDso: true });
+      }
+    } else if (dso.type === 'arc_nebula') {
+      // Vòng cung khí hydro phát sáng (Barnard's Loop / Veil Nebula)
+      const count = 420;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const sizes = new Float32Array(count);
+      const phases = new Float32Array(count);
+      const baseCol = new THREE.Color(dso.color || '#ff4a70');
+
+      for (let i = 0; i < count; i++) {
+        const t = i / count;
+        const ang = dso.startAngle + t * (dso.endAngle - dso.startAngle);
+        const rad = dso.radius + (Math.random() - 0.5) * 20;
+        const env = Math.sin(t * Math.PI);
+        pos[i * 3] = dso.pos[0] + Math.cos(ang) * rad;
+        pos[i * 3 + 1] = dso.pos[1] + Math.sin(ang) * rad;
+        pos[i * 3 + 2] = dso.pos[2] + (Math.random() - 0.5) * 18;
+        const c = baseCol.clone().multiplyScalar(0.35 + 0.65 * env);
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        sizes[i] = 4.5 + Math.random() * 8.5;
+        phases[i] = Math.random() * Math.PI * 2;
+      }
+      root.add(createStarPointCloud(pos, col, sizes, phases, pixelRatio, animatedUniforms));
+    } else if (dso.type === 'star_cluster') {
+      const count = dso.count || 55;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const sizes = new Float32Array(count);
+      const phases = new Float32Array(count);
+      const palette = (dso.colors || ['#a6d8ff', '#ffffff']).map((h) => new THREE.Color(h));
+
+      for (let i = 0; i < count; i++) {
+        const r = Math.pow(Math.random(), 1.35) * (dso.radius || 28);
+        const a = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        pos[i * 3] = dso.pos[0] + r * Math.sin(phi) * Math.cos(a);
+        pos[i * 3 + 1] = dso.pos[1] + r * Math.cos(phi);
+        pos[i * 3 + 2] = dso.pos[2] + r * Math.sin(phi) * Math.sin(a);
+        const c = palette[i % palette.length];
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        sizes[i] = 4.2 + Math.random() * 8.5;
+        phases[i] = Math.random() * Math.PI * 2;
+      }
+      root.add(createStarPointCloud(pos, col, sizes, phases, pixelRatio, animatedUniforms));
+
+      if (dso.name) {
+        const anchor = new THREE.Object3D();
+        anchor.position.set(...dso.pos);
+        root.add(anchor);
+        starAnchors.push({ anchor, label: dso.name, sub: 'Cụm sao', isDso: true });
+      }
+    } else if (dso.type === 'dark_nebula') {
+      // Tinh vân tối Túi Than (Coalsack Nebula)
+      const darkSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: createNebulaSpriteTexture('rgba(3,5,12,0.88)', 'rgba(8,12,24,0.55)', 'rgba(0,0,0,0)', 955),
+          transparent: true,
+          depthWrite: false,
+        })
+      );
+      darkSprite.position.set(...dso.pos);
+      darkSprite.scale.set(dso.scale, dso.scale * 0.82, 1);
+      root.add(darkSprite);
+
+      if (dso.name) {
+        const anchor = new THREE.Object3D();
+        anchor.position.set(...dso.pos);
+        root.add(anchor);
+        starAnchors.push({ anchor, label: dso.name, sub: 'Tinh vân tối', isDso: true });
+      }
+    }
+  }
+
+  // 3. Các đường nối hình học chòm sao (Constellation Stick Figures)
+  const linePositions = [];
+  for (const [i, j] of data.lines || []) {
+    const sA = data.stars[i];
+    const sB = data.stars[j];
+    if (!sA || !sB) continue;
+    linePositions.push(...sA.pos, ...sB.pos);
+  }
+  const lineGeo = new THREE.BufferGeometry();
+  lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+  const lineMat = new THREE.LineBasicMaterial({
+    color: 0x7bc2ff,
+    transparent: true,
+    opacity: 0.44,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const linesMesh = new THREE.LineSegments(lineGeo, lineMat);
+  root.add(linesMesh);
+
+  // 4. Các ngôi sao thực tế với màu phổ, độ sáng biểu kiến (magnitude) và tia nhiễu xạ
+  const pulseSprites = [];
+  for (const st of data.stars || []) {
+    const brightness = Math.max(0.35, Math.min(1.65, 1.32 - (st.mag || 2.0) * 0.22));
+    const coreRadius = 2.0 + brightness * 3.1;
+    const starCol = new THREE.Color(st.color || '#d8ebff');
+
+    const starMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(coreRadius, 20, 20),
+      new THREE.MeshBasicMaterial({ color: starCol.clone().lerp(new THREE.Color('#ffffff'), 0.45) })
+    );
+    starMesh.position.set(...st.pos);
+    starMesh.userData = { targetId: data.id };
+    clickables.push(starMesh);
+    root.add(starMesh);
+
+    // Vầng hào quang màu phổ thực
+    const r = Math.round(starCol.r * 255);
+    const g = Math.round(starCol.g * 255);
+    const b = Math.round(starCol.b * 255);
+    const halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createNebulaSpriteTexture(
+          'rgba(255,255,255,0.95)',
+          `rgba(${r},${g},${b},0.55)`,
+          `rgba(${r},${g},${b},0.0)`,
+          Math.round(Math.abs(st.pos[0] * 7 + st.pos[1] * 3))
+        ),
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    const haloSize = coreRadius * (st.mag <= 1.5 ? 11.5 : 8.2);
+    halo.scale.set(haloSize, haloSize, 1);
+    starMesh.add(halo);
+
+    // Tia nhiễu xạ 4 cánh sắc nét cho các ngôi sao sáng chủ chốt (mag <= 2.3)
+    if (st.mag <= 2.3) {
+      const spike = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: createDiffractionSpikeTexture(st.color || '#d8ebff', 4),
+          transparent: true,
+          opacity: st.mag <= 1.0 ? 0.86 : 0.62,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      const spikeS = coreRadius * (st.mag <= 0.6 ? 21 : 14.5);
+      spike.scale.set(spikeS, spikeS, 1);
+      starMesh.add(spike);
+      pulseSprites.push({ sprite: spike, baseScale: spikeS, phase: Math.random() * Math.PI * 2 });
+    }
+
+    // Lưu neo hiển thị nhãn tên sao riêng khi người dùng đang xem chòm sao này
+    starAnchors.push({
+      anchor: starMesh,
+      label: st.name,
+      sub: st.dist ? `${st.bayer} · ${st.dist}` : st.bayer,
+      mag: st.mag,
+      isDso: false,
+    });
+  }
+
+  root.add(createHitbox(220, data.id, clickables));
+
+  updaters.push((_simDt, elapsed) => {
+    for (const p of pulseSprites) {
+      const twinkle = 0.92 + 0.1 * Math.sin(elapsed * 2.2 + p.phase);
+      p.sprite.scale.set(p.baseScale * twinkle, p.baseScale * twinkle, 1);
+    }
+  });
+
+  return { root, focusObject: root, updaters, linesMesh, starAnchors };
 }

@@ -612,3 +612,165 @@ void main() {
   gl_FragColor = vec4(col * uIntensity, clamp(alpha, 0.0, 0.92));
 }
 `;
+
+// 9. WOLF-RAYET 140 — 17+ VÒNG BỤI CACBON ĐỒNG TÂM GIÃN NỞ THEO ẢNH JWST MIRI (2022–2025)
+export const wr140ShellsVertexShader = /* glsl */ `
+varying vec3 vLocalPos;
+
+void main() {
+  vLocalPos = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const wr140ShellsFragmentShader = /* glsl */ `
+uniform float uTime;
+uniform float uCycle;
+uniform float uMaxRadius;
+uniform float uPeriastronFlare;
+uniform float uOpacityScale;
+
+varying vec3 vLocalPos;
+
+${SIMPLEX_NOISE_GLSL}
+
+void main() {
+  vec2 p = vLocalPos.xy;
+  float r = length(p);
+  if (r > uMaxRadius || r < 14.0) discard;
+
+  float theta = atan(p.y, p.x);
+
+  // Hình dạng "dấu vân tay vũ trụ" đặc trưng trên ảnh JWST MIRI:
+  // Vuông bo góc bất đối xứng do hình học nón va chạm gió sao (Lau et al., Nature Astronomy 2022)
+  float squircle = 1.0 + 0.115 * cos(4.0 * theta + 0.48) + 0.095 * cos(theta - 0.72) - 0.04 * cos(2.0 * theta + 0.2);
+  float rEff = r / squircle;
+  float rNorm = rEff / uMaxRadius;
+  if (rNorm > 1.0) discard;
+
+  // 17 vòng bụi đồng tâm giãn nở liên tục từ tâm ra ngoài đồng bộ với chu kỳ cận điểm 7,93 năm!
+  float numShells = 17.5;
+  float waveCoord = rNorm * numShells - uCycle;
+  float shellDist = abs(fract(waveCoord) - 0.5) * 2.0;
+
+  // Độ dày mỗi vòng sắc nét hơn ở mép nén ngoài và lan nhẹ khi ra xa
+  float sharpness = mix(9.5, 4.2, rNorm);
+  float ridge = exp(-pow(shellDist * sharpness, 1.65));
+
+  // Cấu trúc sợi bụi cacbon PAH hữu cơ giãn nở theo dòng gió sao
+  float clumping = fbm(vec3(cos(theta) * 3.8, sin(theta) * 3.8, rNorm * 7.5 - uCycle * 0.45)) * 0.5 + 0.5;
+  float fineDust = snoise(vec3(p * 0.045, uTime * 0.15)) * 0.25 + 0.85;
+
+  // Cạnh vòng bên nén gió sao rực sáng hơn hẳn cạnh mở đối diện (hình chữ C lồng nhau của WR 140)
+  float arcBias = 0.48 + 0.58 * pow(0.5 + 0.5 * cos(theta - 0.72), 1.35);
+  float cornerBoost = 0.85 + 0.35 * (0.5 + 0.5 * cos(4.0 * theta + 0.48));
+
+  // Sóng vòng mới sinh bùng sáng mạnh ngay khi hệ sao đi qua cận điểm
+  float birthGlow = exp(-rNorm * 11.0) * (0.45 + 0.95 * uPeriastronFlare);
+
+  // Bảng màu hồng ngoại trung thực JWST MIRI: vàng trắng nóng -> hổ phách cam -> đồng đỏ thẫm
+  vec3 cBirth = vec3(1.0, 0.95, 0.78);
+  vec3 cInner = vec3(1.0, 0.72, 0.28);
+  vec3 cMid = vec3(0.95, 0.42, 0.12);
+  vec3 cOuter = vec3(0.56, 0.14, 0.06);
+
+  vec3 col = mix(cBirth, cInner, smoothstep(0.0, 0.18, rNorm));
+  col = mix(col, cMid, smoothstep(0.18, 0.58, rNorm));
+  col = mix(col, cOuter, smoothstep(0.58, 0.98, rNorm));
+
+  float radialEnv = smoothstep(0.03, 0.09, rNorm) * pow(1.0 - rNorm, 0.95);
+  float dustHalo = (0.12 + 0.88 * ridge) * (0.68 + 0.52 * clumping) * fineDust;
+  float intensity = (ridge * 1.15 + dustHalo * 0.22) * arcBias * cornerBoost * radialEnv + birthGlow * 0.48;
+
+  col = col * (0.85 + 0.45 * ridge) + cBirth * birthGlow * 0.45;
+
+  float alpha = clamp(intensity * uOpacityScale, 0.0, 0.92);
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+// 10. NÓN SÓNG XUNG KÍCH VA CHẠM GIÓ SAO (WR 140 COLLIDING-WIND BOW SHOCK)
+export const wr140ShockVertexShader = /* glsl */ `
+varying vec2 vUv;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+
+void main() {
+  vUv = uv;
+  vec4 worldPos = modelMatrix * vec4(position, 1.0);
+  vNormal = normalize(mat3(modelMatrix) * normal);
+  vViewDir = normalize(cameraPosition - worldPos.xyz);
+  gl_Position = projectionMatrix * viewMatrix * worldPos;
+}
+`;
+
+export const wr140ShockFragmentShader = /* glsl */ `
+uniform float uTime;
+uniform float uFlare;
+
+varying vec2 vUv;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+
+void main() {
+  // vUv.y = 0 ở đỉnh cung va chạm sát 2 sao, 1 ở miệng nón mở rộng
+  float y = vUv.y;
+  float fresnel = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewDir))), 1.35);
+  float stream = sin(vUv.x * 25.13 + y * 16.0 - uTime * 9.0) * 0.5 + 0.5;
+  float apex = exp(-y * 3.8);
+  float fade = smoothstep(0.0, 0.08, y) * pow(1.0 - y, 1.45);
+
+  vec3 col = mix(vec3(0.45, 0.82, 1.0), vec3(1.0, 0.82, 0.42), clamp(apex + uFlare * 0.65, 0.0, 1.0));
+  col = mix(col, vec3(1.0, 0.98, 0.92), clamp(apex * uFlare, 0.0, 1.0));
+
+  float alpha = fade * (0.28 + 0.72 * fresnel) * (0.65 + 0.35 * stream) * (0.35 + 0.95 * uFlare);
+  gl_FragColor = vec4(col * (1.1 + uFlare * 0.9), clamp(alpha, 0.0, 0.9));
+}
+`;
+
+// 11. TINH VÂN HÀNH TINH & TÀN TÍCH SIÊU TÂN TINH TRONG CHÒM SAO (M57, M1, CAS A, THOR'S HELMET)
+export const planetaryNebulaVertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const planetaryNebulaFragmentShader = /* glsl */ `
+uniform float uTime;
+uniform vec3 uColorInner;
+uniform vec3 uColorOuter;
+
+varying vec2 vUv;
+
+${SIMPLEX_NOISE_GLSL}
+
+void main() {
+  vec2 p = (vUv - vec2(0.5)) * 2.0;
+  float r = length(p);
+  if (r > 1.0) discard;
+
+  float ang = atan(p.y, p.x);
+  float n = fbm(vec3(p * 3.2, uTime * 0.08)) * 0.5 + 0.5;
+  float rWobble = r + (n - 0.5) * 0.18;
+
+  // Vòng phát xạ sắc nét + lõi khí ion hóa phát sáng bên trong
+  float ring = exp(-pow((rWobble - 0.56) * 5.2, 2.0));
+  float innerFill = exp(-pow(rWobble * 2.1, 2.0)) * 0.55;
+  float filaments = 0.65 + 0.55 * (sin(ang * 9.0 + n * 6.0) * 0.5 + 0.5);
+
+  vec3 col = mix(uColorInner, uColorOuter, smoothstep(0.28, 0.72, rWobble));
+  col *= (0.85 + 0.45 * filaments);
+
+  // Sao lùn trắng nhỏ phát sáng ở tâm tinh vân
+  float centralStar = exp(-r * r * 140.0) * 1.2;
+  col += vec3(0.95, 0.98, 1.0) * centralStar;
+
+  float alpha = clamp((ring * 0.85 + innerFill * 0.55) * filaments * (1.0 - smoothstep(0.76, 1.0, r)) + centralStar, 0.0, 0.92);
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;

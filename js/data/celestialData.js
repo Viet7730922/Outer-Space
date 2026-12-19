@@ -1,7 +1,12 @@
+import { CONSTELLATIONS_DATA } from './constellationsData.js';
+
+export { CONSTELLATIONS_DATA };
+
 export const CATEGORIES = [
   { id: 'solar', label: 'Hệ Mặt Trời', icon: '☀️', color: '#53b8ff' },
   { id: 'exoplanet', label: 'Ngoại Hành Tinh', icon: '🪐', color: '#38e8b0' },
   { id: 'star', label: 'Các Sao & Tinh Vân', icon: '⭐', color: '#ffca57' },
+  { id: 'constellation', label: 'Chòm Sao', icon: '✨', color: '#8ac2ff' },
   { id: 'blackhole', label: 'Hố Đen', icon: '🕳️', color: '#ff8a3d' },
   { id: 'quasar', label: 'Chuẩn Tinh', icon: '⚡', color: '#63f0ff' },
   { id: 'galaxy', label: 'Thiên Hà', icon: '🌀', color: '#c990ff' },
@@ -647,25 +652,25 @@ export const STARS_DATA = [
   {
     id: 'wr_140',
     name: 'Wolf-Rayet 140 (WR 140)',
-    enName: 'JWST Concentric Carbon-Dust Ring Binary',
-    category: 'Các Sao · Hệ Wolf-Rayet tạo vòng bụi',
+    enName: 'JWST Expanding Concentric Carbon-Dust Shells',
+    category: 'Các Sao · Hệ Wolf-Rayet tạo 17 vòng bụi',
     group: 'star',
     subtype: 'wr140',
     dotColor: '#ffb95e',
     position: [-2180, -560, -1280],
-    viewOffset: [0, 145, 285],
-    closeViewOffset: [0, 65, 140],
-    labelOffset: 105,
-    paper: 'Lau et al., Nature Astronomy 2022 (JWST MIRI)',
+    viewOffset: [0, 195, 345],
+    closeViewOffset: [0, 75, 165],
+    labelOffset: 130,
+    paper: 'Lau et al., Nature Astronomy 2022 · Lieb et al., ApJL 2025 (JWST MIRI)',
     description:
-      'Bức ảnh gây chấn động của kính JWST năm 2022! Cứ mỗi 7,93 năm khi ngôi sao Wolf-Rayet nóng rực và sao siêu khổng lồ O5 tiến sát nhau nhất, hai luồng gió sao va chạm nén khí giàu cacbon thành hơn 17 vòng bụi đồng tâm hình vuông bo góc tựa "dấu vân tay vũ trụ".',
+      'Kiệt tác ảnh JWST MIRI (2022 & chuỗi ảnh tua nhanh 2025)! Hai siêu sao Wolf-Rayet WC7 và O5Ia chuyển động trên quỹ đạo elip cực dẹt (độ lệch tâm e = 0,899). Cứ mỗi 7,93 năm khi lao sát cận điểm (periastron), hai luồng gió sao 3.000 km/s đâm sầm vào nhau tạo cung sóng xung kích rực lửa và phóng ra một vỏ bụi cacbon hình vuông bo góc giãn nở mãi ra không gian với vận tốc 2.600 km/s!',
     stats: [
       { label: 'Khoảng cách', value: '5.300 ly' },
-      { label: 'Chu kỳ tạo vòng', value: '7,93 năm' },
-      { label: 'Số lớp bụi JWST', value: '17+ vỏ đồng tâm' },
-      { label: 'Vận tốc gió sao', value: '3.000 km/s' },
+      { label: 'Độ lệch tâm quỹ đạo', value: 'e = 0,899 (7,93 năm)' },
+      { label: 'Vận tốc giãn nở vỏ', value: '2.600 km/s (JWST 2025)' },
+      { label: 'Số lớp bụi quan sát', value: '17+ vòng đồng tâm' },
     ],
-    extra: 'Mỗi vòng bụi giãn nở ra ngoài không gian với vận tốc gần 1% tốc độ ánh sáng, gieo rắc nguyên tố cacbon khắp thiên hà.',
+    extra: 'Hãy quan sát cận cảnh hai ngôi sao tăng tốc mạnh khi lao qua cận điểm, làm bùng cháy nón sóng xung kích va chạm gió sao và sinh ra từng vòng bụi cacbon giãn nở liên tục!',
   },
   {
     id: 'r136a1',
@@ -840,7 +845,7 @@ export const BLACKHOLES_DATA = [
     group: 'blackhole',
     subtype: 'binary_bh',
     dotColor: '#ff70c8',
-    position: [-2420, -940, -2060],
+    position: [-2850, -1280, -1350],
     viewOffset: [210, 165, 360],
     closeViewOffset: [105, 85, 195],
     labelOffset: 112,
@@ -1228,19 +1233,20 @@ export const COSMIC_OVERVIEW_DATA = {
   closeViewOffset: [0, 900, 2100],
   paper: 'Sloan Digital Sky Survey · Gaia DR3 · JWST Deep Field',
   description:
-    'Bản đồ 3D tương tác quy tụ Hệ Mặt Trời cùng 30 kỳ quan vũ trụ có thật trong các bài báo khoa học (Nature, Science, ApJ, EHT, JWST, Hubble): từ Ngoại hành tinh, Sao cực đại, Hố Đen, Chuẩn Tinh đến 8 Thiên Hà danh tiếng.',
+    'Bản đồ 3D tương tác quy tụ Hệ Mặt Trời, 10 Chòm Sao thực tế theo Gaia DR3/JWST cùng 30 kỳ quan vũ trụ có thật trong các bài báo khoa học (Nature, Science, ApJ, EHT, JWST, Hubble): từ Ngoại hành tinh, Sao cực đại, Hố Đen, Chuẩn Tinh đến 8 Thiên Hà danh tiếng.',
   stats: [
     { label: 'Hệ Mặt Trời', value: 'Mặt Trời + 11 thiên thể' },
-    { label: 'Ngoại hành tinh & Sao', value: '13 hệ kỳ quan' },
+    { label: 'Ngoại hành tinh & Sao', value: '13 hệ + 10 chòm sao' },
     { label: 'Hố Đen & Chuẩn Tinh', value: '9 nguồn năng lượng' },
     { label: 'Thiên Hà khoa học', value: '8 hình thái độc bản' },
   ],
-  extra: 'Nhấp trực tiếp vào bất kỳ thiên thể hay nhãn 3D nào, dùng ô tìm kiếm góc trái, hoặc bật chế độ Du Hành Tự Động để chiêm ngưỡng toàn bộ vũ trụ!',
+  extra: 'Nhấp trực tiếp vào bất kỳ thiên thể hay chòm sao 3D nào, dùng ô tìm kiếm góc trái, hoặc bật chế độ Du Hành Tự Động để chiêm ngưỡng toàn bộ vũ trụ!',
 };
 
 export const DEEP_SPACE_DATA = [
   ...EXOPLANETS_DATA,
   ...STARS_DATA,
+  ...CONSTELLATIONS_DATA,
   ...BLACKHOLES_DATA,
   ...QUASARS_DATA,
   ...GALAXIES_DATA,
@@ -1255,6 +1261,8 @@ export function getItemsByCategory(categoryId) {
       return EXOPLANETS_DATA;
     case 'star':
       return STARS_DATA;
+    case 'constellation':
+      return CONSTELLATIONS_DATA;
     case 'blackhole':
       return BLACKHOLES_DATA;
     case 'quasar':

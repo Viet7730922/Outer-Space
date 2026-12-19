@@ -132,12 +132,48 @@ body {
 }
 
 /* 3D Labels Layer */
-#labels-layer {
+#labels-layer,
+#constellation-stars-layer {
   position: fixed;
   inset: 0;
   z-index: 5;
   pointer-events: none;
   overflow: hidden;
+}
+
+.const-star-label {
+  position: absolute;
+  transform: translate(10px, -50%);
+  padding: 2px 7px;
+  border-radius: 7px;
+  font-size: 10px;
+  line-height: 1.3;
+  color: #e4f2ff;
+  background: rgba(7, 13, 26, 0.72);
+  border: 1px solid rgba(138, 194, 255, 0.34);
+  backdrop-filter: blur(4px);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.const-star-label .cs-name {
+  font-weight: 600;
+  color: #fff;
+}
+
+.const-star-label .cs-sub {
+  font-size: 9px;
+  color: #9bc4f5;
+  margin-left: 4px;
+}
+
+.const-star-label.dso {
+  border-color: rgba(255, 130, 210, 0.48);
+  background: rgba(34, 10, 38, 0.72);
+}
+
+.const-star-label.dso .cs-name {
+  color: #ffd0f2;
 }
 
 .space-label {
@@ -176,6 +212,12 @@ body {
   border-color: rgba(255, 202, 87, 0.5);
   color: #fff2cc;
   background: rgba(38, 24, 10, 0.72);
+}
+
+.space-label.cat-constellation {
+  border-color: rgba(138, 194, 255, 0.52);
+  color: #dcefff;
+  background: rgba(10, 22, 46, 0.74);
 }
 
 .space-label.cat-blackhole {
@@ -729,6 +771,12 @@ kbd {
   border-color: rgba(255, 202, 87, 0.42);
 }
 
+.info-badge.cat-constellation {
+  color: #a8d4ff;
+  background: rgba(138, 194, 255, 0.16);
+  border-color: rgba(138, 194, 255, 0.48);
+}
+
 .info-badge.cat-blackhole {
   color: #ffab6e;
   background: rgba(255, 138, 61, 0.16);
@@ -903,6 +951,11 @@ kbd {
 .dock-tab[data-tab="star"].active {
   background: rgba(255, 202, 87, 0.22);
   border-color: rgba(255, 202, 87, 0.55);
+}
+
+.dock-tab[data-tab="constellation"].active {
+  background: rgba(138, 194, 255, 0.24);
+  border-color: rgba(138, 194, 255, 0.6);
 }
 
 .dock-tab[data-tab="blackhole"].active {

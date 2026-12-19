@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   EXOPLANETS_DATA,
   STARS_DATA,
+  CONSTELLATIONS_DATA,
   BLACKHOLES_DATA,
   QUASARS_DATA,
   GALAXIES_DATA,
@@ -14,6 +15,7 @@ import {
 import {
   buildExoplanetSystem,
   buildStarObject,
+  buildConstellationObject,
   buildBlackHoleObject,
   buildQuasarObject,
   buildGalaxyObject,
@@ -43,6 +45,7 @@ export function buildDeepSpace(scene, renderer) {
   const clickables = [];
   const updaters = [];
   const jetGroups = [];
+  const constellationLines = [];
   const pixelRatio = Math.min(renderer.getPixelRatio(), 2);
 
   // ==========================================================================
@@ -222,6 +225,7 @@ export function buildDeepSpace(scene, renderer) {
       focusObject: built.focusObject,
       type: 'deepspace',
       group: data.group,
+      starAnchors: built.starAnchors || null,
     });
   }
 
@@ -235,6 +239,13 @@ export function buildDeepSpace(scene, renderer) {
   for (const star of STARS_DATA) {
     const built = buildStarObject(star, pixelRatio, animatedUniforms, clickables, jetGroups);
     registerBuilt(star, built);
+  }
+
+  // 4.3 10 Chòm Sao khoa học 3D (Orion, Ursa Major, Cassiopeia, Scorpius, Cygnus, Crux, Taurus, Lyra, Gemini, Canis Major)
+  for (const con of CONSTELLATIONS_DATA) {
+    const built = buildConstellationObject(con, pixelRatio, animatedUniforms, clickables);
+    if (built.linesMesh) constellationLines.push(built.linesMesh);
+    registerBuilt(con, built);
   }
 
   // 4.3 Hố Đen (M87*, Sagittarius A*, Cygnus X-1, OJ 287 Đôi, Gargantua)
@@ -293,6 +304,9 @@ export function buildDeepSpace(scene, renderer) {
     },
     setJetsVisible(v) {
       for (const j of jetGroups) j.visible = v;
+    },
+    setConstellationLinesVisible(v) {
+      for (const l of constellationLines) l.visible = v;
     },
     update,
   };

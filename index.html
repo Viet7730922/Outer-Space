@@ -36,6 +36,7 @@
 
   <!-- Lớp nhãn tên 3D -->
   <div id="labels-layer"></div>
+  <div id="constellation-stars-layer"></div>
 
   <!-- Tooltip khi rê chuột vào thiên thể 3D -->
   <div id="hover-tooltip" class="hover-tooltip hidden">
@@ -62,7 +63,7 @@
         <div class="brand-dot"></div>
         <div class="brand-copy">
           <h1>COSMOS ATLAS</h1>
-          <span class="subtitle">Hành tinh · Sao · Chuẩn tinh · Hố đen · Thiên hà</span>
+          <span class="subtitle">Hành tinh · Sao · Chòm sao · Hố đen · Thiên hà</span>
         </div>
         <button id="btn-collapse-panel" class="icon-btn" title="Thu gọn bảng điều khiển">‹</button>
       </div>
@@ -74,7 +75,7 @@
             id="cosmos-search"
             type="text"
             autocomplete="off"
-            placeholder="🔍 Tìm M87*, J0529, Cartwheel, TRAPPIST..."
+            placeholder="🔍 Tìm WR 140, Lạp Hộ, M87*, Cartwheel..."
           />
           <div id="search-results" class="search-results hidden"></div>
         </div>
@@ -127,6 +128,10 @@
             <label class="toggle-chip">
               <input type="checkbox" id="toggle-heliosphere" checked />
               <span>Đám mây Oort</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-constellations" checked />
+              <span>Nét chòm sao</span>
             </label>
             <label class="toggle-chip">
               <input type="checkbox" id="toggle-jets" checked />

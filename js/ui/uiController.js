@@ -5,6 +5,7 @@ import {
   PLANETS_DATA,
   EXOPLANETS_DATA,
   STARS_DATA,
+  CONSTELLATIONS_DATA,
   BLACKHOLES_DATA,
   QUASARS_DATA,
   GALAXIES_DATA,
@@ -18,8 +19,12 @@ const TOUR_PLAYLIST = [
   'trappist_1e',
   'cancri_55e',
   'j1407b',
-  'betelgeuse',
   'wr_140',
+  'betelgeuse',
+  'const_orion',
+  'const_scorpius',
+  'const_taurus',
+  'const_lyra',
   'binary_pulsar',
   'm87_star',
   'sgr_a',
@@ -66,6 +71,7 @@ export function createUIController({
     ...PLANETS_DATA,
     ...EXOPLANETS_DATA,
     ...STARS_DATA,
+    ...CONSTELLATIONS_DATA,
     ...BLACKHOLES_DATA,
     ...QUASARS_DATA,
     ...GALAXIES_DATA,
@@ -97,6 +103,7 @@ export function createUIController({
   const toggleAsteroids = document.getElementById('toggle-asteroids');
   const toggleDeepSpace = document.getElementById('toggle-deepspace');
   const toggleHeliosphere = document.getElementById('toggle-heliosphere');
+  const toggleConstellations = document.getElementById('toggle-constellations');
   const toggleJets = document.getElementById('toggle-jets');
   const toggleAutoRotate = document.getElementById('toggle-autorotate');
   const toggleFilterLabels = document.getElementById('toggle-filter-labels');
@@ -124,6 +131,7 @@ export function createUIController({
   const dockTabsWrap = document.getElementById('dock-tabs');
   const dockItems = document.getElementById('dock-items');
   const labelsLayer = document.getElementById('labels-layer');
+  const constellationStarsLayer = document.getElementById('constellation-stars-layer');
   const hud = document.getElementById('hud');
   const btnShowHud = document.getElementById('btn-show-hud');
 
@@ -150,6 +158,20 @@ export function createUIController({
 
   // Tạo nhãn tên 3D phân màu theo danh mục
   const labelNodes = new Map();
+  let activeConstellationStarNodes = [];
+
+  function rebuildConstellationStarLabels(entry) {
+    constellationStarsLayer.innerHTML = '';
+    activeConstellationStarNodes = [];
+    if (!entry || !entry.starAnchors) return;
+    for (const item of entry.starAnchors) {
+      const el = document.createElement('div');
+      el.className = `const-star-label ${item.isDso ? 'dso' : ''}`;
+      el.innerHTML = `<span class="cs-name">${item.label}</span>${item.sub ? `<span class="cs-sub">${item.sub}</span>` : ''}`;
+      constellationStarsLayer.appendChild(el);
+      activeConstellationStarNodes.push({ el, anchor: item.anchor });
+    }
+  }
   for (const [id, entry] of allEntries.entries()) {
     if (entry.noLabel) continue;
     const grp = entry.group || entry.data.group || 'solar';
@@ -270,6 +292,7 @@ export function createUIController({
     renderDockItems();
     updateInfoPanel(entry.data, grp);
     updateTelemetry(entry.data);
+    rebuildConstellationStarLabels(entry);
 
     // Tự động bật vũ trụ sâu nếu người dùng chọn mục ngoài Hệ Mặt Trời
     if (entry.type === 'deepspace' && !state.deepSpaceVisible) {
@@ -317,6 +340,7 @@ export function createUIController({
     state.isCloseZoom = false;
     infoPanel.classList.add('hidden');
     updateTelemetry(null);
+    rebuildConstellationStarLabels(null);
     for (const obj of labelNodes.values()) obj.el.classList.remove('active');
     renderDockItems();
 
@@ -457,6 +481,7 @@ export function createUIController({
   toggleLabels.addEventListener('change', () => {
     state.showLabels = toggleLabels.checked;
     labelsLayer.style.display = state.showLabels ? 'block' : 'none';
+    constellationStarsLayer.style.display = state.showLabels ? 'block' : 'none';
   });
   toggleAsteroids.addEventListener('change', () => solarSystem.setAsteroidsVisible(toggleAsteroids.checked));
   toggleDeepSpace.addEventListener('change', () => {
@@ -465,6 +490,9 @@ export function createUIController({
   });
   toggleHeliosphere.addEventListener('change', () =>
     deepSpace.setHeliosphereVisible(toggleHeliosphere.checked)
+  );
+  toggleConstellations?.addEventListener('change', () =>
+    deepSpace.setConstellationLinesVisible(toggleConstellations.checked)
   );
   toggleJets.addEventListener('change', () => deepSpace.setJetsVisible(toggleJets.checked));
   toggleAutoRotate.addEventListener('change', () => {
@@ -702,6 +730,21 @@ export function createUIController({
             el.style.opacity = op.toFixed(2);
           } else {
             el.style.opacity = '0.94';
+          }
+        }
+      }
+
+      // Cập nhật nhãn tên từng ngôi sao & tinh vân riêng bên trong chòm sao đang chọn
+      if (activeConstellationStarNodes.length > 0) {
+        for (const node of activeConstellationStarNodes) {
+          node.anchor.getWorldPosition(projVec);
+          projVec.project(camera);
+          if (projVec.z > 1 || projVec.x < -1.04 || projVec.x > 1.04 || projVec.y < -1.04 || projVec.y > 1.04) {
+            node.el.style.display = 'none';
+          } else {
+            node.el.style.display = 'block';
+            node.el.style.left = `${(projVec.x * 0.5 + 0.5) * w}px`;
+            node.el.style.top = `${(-projVec.y * 0.5 + 0.5) * h}px`;
           }
         }
       }
