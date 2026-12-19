@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bản Đồ Vũ Trụ 3D — Hệ Mặt Trời, Ngoại Hành Tinh, Hố Đen, Chuẩn Tinh &amp; Thiên Hà</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Màn hình khởi tạo -->
+  <div id="loading-screen">
+    <div class="loader-orbit">
+      <div class="loader-sun"></div>
+      <div class="loader-planet"></div>
+    </div>
+    <h1 class="loader-title">COSMOS ATLAS 3D</h1>
+    <p id="loading-status">Đang khởi tạo Hệ Mặt Trời, Ngoại hành tinh, Hố Đen, Chuẩn Tinh và 8 Thiên Hà...</p>
+    <div class="loader-bar-wrap">
+      <div id="loader-bar"></div>
+    </div>
+  </div>
+
+  <!-- Canvas 3D -->
+  <div id="canvas-container"></div>
+
+  <!-- Lớp nhãn tên 3D -->
+  <div id="labels-layer"></div>
+
+  <!-- Tooltip khi rê chuột vào thiên thể 3D -->
+  <div id="hover-tooltip" class="hover-tooltip hidden">
+    <div class="tooltip-name" id="tooltip-name"></div>
+    <div class="tooltip-sub" id="tooltip-sub"></div>
+  </div>
+
+  <!-- Toàn bộ giao diện HUD -->
+  <div id="hud">
+    <!-- Thanh định vị nhanh góc trên giữa -->
+    <div id="telemetry-bar" class="telemetry-bar">
+      <button id="btn-nav-prev" class="tel-nav-btn" title="Thiên thể trước (←)">◀</button>
+      <div class="tel-center">
+        <span class="tel-dot" id="tel-dot"></span>
+        <span class="tel-title" id="tel-title">Hệ Mặt Trời · Toàn Cảnh</span>
+        <span class="tel-meta" id="tel-meta">42 thiên thể khoa học</span>
+      </div>
+      <button id="btn-nav-next" class="tel-nav-btn" title="Thiên thể tiếp theo (→)">▶</button>
+    </div>
+
+    <!-- Bảng điều khiển góc trên trái -->
+    <aside id="control-panel" class="panel control-panel">
+      <div class="brand-header">
+        <div class="brand-dot"></div>
+        <div class="brand-copy">
+          <h1>COSMOS ATLAS</h1>
+          <span class="subtitle">Hành tinh · Sao · Chuẩn tinh · Hố đen · Thiên hà</span>
+        </div>
+        <button id="btn-collapse-panel" class="icon-btn" title="Thu gọn bảng điều khiển">‹</button>
+      </div>
+
+      <div class="control-body" id="control-body">
+        <!-- Ô tìm kiếm nhanh thiên thể -->
+        <div class="search-wrap">
+          <input
+            id="cosmos-search"
+            type="text"
+            autocomplete="off"
+            placeholder="🔍 Tìm M87*, J0529, Cartwheel, TRAPPIST..."
+          />
+          <div id="search-results" class="search-results hidden"></div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-label">Điều khiển &amp; Du hành</div>
+          <div class="btn-row">
+            <button id="btn-play-pause" class="btn btn-primary" title="Phím Space">⏸ Tạm dừng</button>
+            <button id="btn-reset-view" class="btn" title="Phím R">☀️ Hệ Mặt Trời</button>
+          </div>
+          <div class="btn-row">
+            <button id="btn-cosmic-panorama" class="btn" title="Phím G">🌌 Vũ Trụ Sâu</button>
+            <button id="btn-auto-tour" class="btn btn-tour" title="Tự động bay khám phá">🚀 Du hành Tour</button>
+          </div>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Tốc độ quỹ đạo</span>
+              <strong id="speed-value">1.0×</strong>
+            </div>
+            <input id="speed-slider" type="range" min="0" max="8" step="0.1" value="1" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Độ rực sáng (Bloom)</span>
+              <strong id="bloom-value">0.55</strong>
+            </div>
+            <input id="bloom-slider" type="range" min="0" max="2" step="0.05" value="0.55" />
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-label">Lớp hiển thị</div>
+          <div class="toggle-grid">
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-orbits" checked />
+              <span>Quỹ đạo</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-labels" checked />
+              <span>Nhãn tên</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-asteroids" checked />
+              <span>Tiểu hành tinh</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-deepspace" checked />
+              <span>Vũ trụ sâu</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-heliosphere" checked />
+              <span>Đám mây Oort</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-jets" checked />
+              <span>Tia Jet</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-autorotate" />
+              <span>Xoay camera</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-filter-labels" />
+              <span>Nhãn theo mục</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="shortcut-hint">
+          Nhấp trực tiếp thiên thể 3D · <kbd>←</kbd><kbd>→</kbd> Chuyển · <kbd>G</kbd> Vũ trụ · <kbd>H</kbd> Ẩn HUD
+        </div>
+      </div>
+    </aside>
+
+    <!-- Thẻ thông tin khoa học chi tiết góc phải -->
+    <aside id="info-panel" class="panel info-panel hidden">
+      <button id="btn-close-info" class="close-btn" title="Đóng">✕</button>
+      <div class="info-badge" id="info-category">Hành tinh đất đá</div>
+      <h2 id="info-name">Trái Đất</h2>
+      <p class="info-en" id="info-en">Earth</p>
+      <div class="info-paper" id="info-paper"></div>
+      <p class="info-desc" id="info-desc"></p>
+      <div class="stats-grid" id="info-stats"></div>
+      <div class="info-extra" id="info-extra"></div>
+      <div class="info-actions">
+        <div class="btn-row">
+          <button id="btn-toggle-zoom" class="btn btn-primary">🔍 Cận cảnh</button>
+          <button id="btn-unlock-camera" class="btn btn-outline">🔓 Nhả khóa</button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-info-prev" class="btn">◀ Trước đó</button>
+          <button id="btn-info-next" class="btn">Tiếp theo ▶</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Thanh điều hướng 6 phân khu phía dưới -->
+    <nav class="bottom-dock">
+      <div id="dock-tabs" class="dock-tabs"></div>
+      <div id="dock-items" class="dock-items"></div>
+    </nav>
+  </div>
+
+  <!-- Nút hiện lại HUD khi đang ở chế độ điện ảnh -->
+  <button id="btn-show-hud" class="floating-hud-btn hidden">👁 Hiện giao diện (H)</button>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
